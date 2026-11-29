@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SHASHI – आपका AI साथी</title>
+<style>
+:root{--bg:#f6f4ff;--card:#fff;--tx:#1d1b2e;--mu:#6b6785;--ac:#6c4cf1;--ac2:#ff7ab6;--bd:#e3dffa;--me:#ece7ff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14122a;--card:#1f1c3a;--tx:#f1eeff;--mu:#a9a3d1;--bd:#35305f;--me:#2d2862;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14122a;--card:#1f1c3a;--tx:#f1eeff;--mu:#a9a3d1;--bd:#35305f;--me:#2d2862;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Noto Sans Devanagari","Segoe UI",sans-serif}
+body{max-width:820px;margin:0 auto;padding:12px;min-height:100vh}
+header{display:flex;align-items:center;gap:10px;padding:6px 4px 12px}
+.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,var(--ac),var(--ac2));display:grid;place-items:center;color:#fff;font-weight:800;font-size:22px}
+h1{margin:0;font-size:24px;letter-spacing:3px}
+header small{color:var(--mu);display:block;letter-spacing:0}
+nav{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px}
+nav button{flex:none;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:9px 14px;border-radius:999px;font-size:14px;cursor:pointer}
+nav button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border-color:transparent}
+#hint{color:var(--mu);font-size:13px;margin:4px 4px 10px}
+#chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+#chips button{border:1px dashed var(--ac);background:transparent;color:var(--ac);border-radius:10px;padding:5px 10px;font-size:13px;cursor:pointer}
+#log{display:flex;flex-direction:column;gap:10px;margin-bottom:90px}
+.m{padding:12px 14px;border-radius:16px;border:1px solid var(--bd);background:var(--card);white-space:pre-wrap;line-height:1.55;word-break:break-word;overflow-x:auto}
+.m.me{background:var(--me);align-self:flex-end;max-width:90%}
+.m img{max-width:100%;border-radius:12px;display:block}
+.m iframe{width:100%;height:420px;border:1px solid var(--bd);border-radius:12px;background:#fff}
+.tools{display:flex;gap:8px;margin-top:8px}
+.tools button{border:1px solid var(--bd);background:transparent;color:var(--tx);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:13px}
+form{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--bd)}
+.row{max-width:796px;margin:0 auto;display:flex;gap:8px}
+textarea{flex:1;resize:none;height:48px;border-radius:14px;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:12px;font:inherit}
+#go{border:0;border-radius:14px;padding:0 20px;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;font-weight:700;cursor:pointer}
+#go:disabled{opacity:.5}
+</style>
+</head>
+<body>
+<header><div class="logo">S</div><div><h1>SHASHI</h1><small>बात करो • पढ़ो • बनाओ</small></div></header>
+<nav id="nav"></nav>
+<div id="hint"></div>
+<div id="chips"></div>
+<div id="log"></div>
+<form id="f"><div class="row"><textarea id="q" placeholder="यहाँ लिखिए…"></textarea><button id="go" type="submit">भेजें</button></div></form>
+<script>
+const SYS_BASE="तुम SHASHI हो, एक दोस्ताना हिंदी AI साथी। यूज़र की भाषा (हिंदी/अंग्रेज़ी/हिंग्लिश) में जवाब दो, सरल और छोटा रखो। ";
+const CODE_RULE="सिर्फ़ एक पूरा, self-contained HTML फ़ाइल दो (CSS और JS अंदर, कोई बाहरी लिंक/इमेज/फ़ॉन्ट नहीं, localStorage नहीं), ```html कोड-ब्लॉक में। मोबाइल-फ्रेंडली और सुंदर बनाओ। कोड के बाद 1-2 लाइन में हिंदी में बताओ क्या बना। ";
+const MODES={
+ chat:{l:"💬 बातचीत",h:"कुछ भी पूछो या गप्पें मारो।",k:"text",s:SYS_BASE+"खुलकर बातचीत करो।",c:["एक मज़ेदार चुटकुला सुनाओ","आज क्या सीखूँ?"]},
+ study:{l:"📚 पढ़ाई",h:"मैथ, विज्ञान, गणित, इतिहास, भूगोल, अंग्रेज़ी – हर सब्जेक्ट। सवाल पूछो, स्टेप-बाय-स्टेप समझाऊँगा।",k:"text",s:SYS_BASE+"तुम एक धैर्यवान टीचर हो। हर सब्जेक्ट पढ़ाओ: स्टेप-बाय-स्टेप हल, आसान उदाहरण, ज़रूरत हो तो अंत में एक प्रैक्टिस सवाल दो।",c:["पाइथागोरस प्रमेय समझाओ","प्रकाश-संश्लेषण क्या है?","x² − 5x + 6 = 0 हल करो","भारत की आज़ादी की कहानी"]},
+ photo:{l:"🖼️ फोटो",h:"बताओ क्या चाहिए – मैं उसकी तस्वीर (चित्र) बनाऊँगा। ध्यान रहे: यह कार्टून/आर्ट शैली की SVG तस्वीर होगी, असली कैमरा-फोटो नहीं।",k:"svg",s:"Output ONLY one complete SVG (viewBox 0 0 800 600), starting with <svg and ending with </svg>, no markdown, no text. Colorful, detailed, flat illustration style, no external links, no scripts. Request: ",c:["सूर्यास्त के समय पहाड़ और झील","एक प्यारा रोबोट","दिवाली की रात"]},
+ video:{l:"🎬 वीडियो / ऐड",h:"किसी भी चीज़ का वीडियो ऐड – मैं एनिमेटेड ऐड बनाकर दिखाऊँगा और स्क्रिप्ट भी दूँगा। (असली कैमरा-वीडियो नहीं, एनिमेशन वाला प्रीव्यू।)",k:"html",s:SYS_BASE+CODE_RULE+"15 सेकंड का एनिमेटेड वीडियो-ऐड बनाओ (CSS animations/JS, सीन बदलते हुए, बड़ा टेक्स्ट, अंत में call-to-action, 'फिर से चलाएँ' बटन)। उसके बाद ऐड की छोटी स्क्रिप्ट भी लिखो। विषय: ",c:["चाय की दुकान का ऐड","नए स्मार्टफोन का ऐड","कोचिंग क्लास का ऐड"]},
+ game:{l:"🎮 गेम",h:"बताओ कैसा गेम चाहिए – तुरंत खेलने लायक बना दूँगा।",k:"html",s:SYS_BASE+CODE_RULE+"खेलने लायक, आसान कंट्रोल (टच और कीबोर्ड दोनों), स्कोर के साथ गेम बनाओ। गेम: ",c:["साँप वाला गेम","मेमोरी कार्ड मैच","बाधाओं से कूदने वाला गेम"]},
+ app:{l:"📱 ऐप",h:"छोटा सा ऐप बताओ (कैलकुलेटर, टू-डू, क्विज़ आदि)। मैं चलता हुआ ऐप बना दूँगा।",k:"html",s:SYS_BASE+CODE_RULE+"काम करने वाला ऐप बनाओ। ऐप: ",c:["टू-डू लिस्ट","EMI कैलकुलेटर","स्टॉपवॉच और टाइमर"]},
+ site:{l:"🌐 वेबसाइट",h:"किस चीज़ की वेबसाइट चाहिए? पूरी पेज-डिज़ाइन बनाकर दिखाऊँगा।",k:"html",s:SYS_BASE+CODE_RULE+"प्रोफेशनल लुक वाली वेबसाइट बनाओ (हीरो, सेक्शन, संपर्क फ़ॉर्म-लुक, फ़ुटर)। वेबसाइट: ",c:["मेरी बेकरी की वेबसाइट","फोटोग्राफर का पोर्टफोलियो","स्कूल की वेबसाइट"]}
+};
+let mode="chat",busy=false;const hist={};
+const $=id=>document.getElementById(id);
+function buildNav(){const n=$("nav");n.textContent="";Object.keys(MODES).forEach(k=>{const b=document.createElement("button");b.textContent=MODES[k].l;b.className=k===mode?"on":"";b.onclick=()=>{mode=k;buildNav();draw()};n.appendChild(b)})}
+function draw(){const M=MODES[mode];$("hint").textContent=M.h;const c=$("chips");c.textContent="";M.c.forEach(t=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=()=>{$("q").value=t;$("q").focus()};c.appendChild(b)});const log=$("log");log.textContent="";(hist[mode]||[]).forEach(m=>addMsg(m.role,m.content,true))}
+function addMsg(role,text,done){const d=document.createElement("div");d.className="m"+(role==="user"?" me":"");$("log").appendChild(d);fill(d,role,text,done);return d}
+function extractHtml(t){let m=t.match(/```html\s*([\s\S]*?)```/i);if(m)return m[1];m=t.match(/<!DOCTYPE[\s\S]*<\/html>/i);return m?m[0]:null}
+function fill(d,role,text,done){
+ const k=MODES[mode].k;d.textContent="";
+ if(role==="user"){d.textContent=text;return}
+ if(k==="svg"){const m=text.match(/<svg[\s\S]*<\/svg>/i);if(m&&done){const img=new Image();img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(m[0]);d.appendChild(img);return}d.textContent=done?"तस्वीर नहीं बन पाई, फिर से कोशिश करें।":"🎨 तस्वीर बन रही है…";return}
+ if(k==="html"){
+  const code=extractHtml(text);
+  if(code&&done){const fr=document.createElement("iframe");fr.setAttribute("sandbox","allow-scripts");fr.srcdoc=code;d.appendChild(fr);
+   const t=document.createElement("div");t.className="tools";const cp=document.createElement("button");cp.textContent="कोड कॉपी करें";cp.onclick=()=>{try{navigator.clipboard.writeText(code);cp.textContent="कॉपी हो गया ✓"}catch(e){cp.textContent="कॉपी नहीं हुआ"}};t.appendChild(cp);d.appendChild(t);
+   const rest=text.replace(/```html[\s\S]*?```/i,"").trim();if(rest){const p=document.createElement("div");p.style.marginTop="8px";p.textContent=rest;d.appendChild(p)}return}
+  d.textContent=done?text:"⚙️ SHASHI बना रहा है… थोड़ा रुकिए।";return}
+ d.textContent=text||"…";
+}
+$("f").addEventListener("submit",async e=>{
+ e.preventDefault();if(busy)return;const q=$("q").value.trim();if(!q)return;
+ const M=MODES[mode];busy=true;$("go").disabled=true;$("q").value="";
+ const h=hist[mode]=hist[mode]||[];h.push({role:"user",content:q});addMsg("user",q,true);
+ const out=addMsg("assistant","",false);out.textContent="सोच रहा हूँ…";window.scrollTo(0,document.body.scrollHeight);
+ let input;
+ if(M.k==="text"){input=h.slice(-12).map((m,i,a)=>({role:m.role,content:i===0?M.s+"\n\n"+m.content:m.content}));if(input[0].role!=="user")input.shift()}
+ else input=M.s+q;
+ try{
+  const sample=await claude.use("sample");
+  if(!sample){out.textContent="यह फ़ीचर यहाँ उपलब्ध नहीं है। पेज को claude.ai में खोलिए।";h.pop();return}
+  const r=await sample(input,{cache:false,modelTier:M.k==="text"?"default":"complex",onText:({text})=>{if(M.k==="text")fill(out,"assistant",text,false)}});
+  h.push({role:"assistant",content:r.text});fill(out,"assistant",r.text,true);
+ }catch(err){out.textContent=err&&err.code==="rate_limited"?"थोड़ी देर बाद फिर कोशिश करें।":"कुछ गड़बड़ हो गई, फिर से भेजें।";h.pop()}
+ finally{busy=false;$("go").disabled=false;window.scrollTo(0,document.body.scrollHeight)}
+});
+buildNav();draw();
+</script>
+</body>
+</html>
